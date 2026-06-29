@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X Crawler Dashboard - Analisis Sentimen WFH ASN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold"><i class="fab fa-twitter mr-3"></i>X Crawler Dashboard</h1>
+                    <p class="text-blue-200 mt-1">Analisis Sentimen Kebijakan WFH ASN Hari Jumat</p>
+                </div>
+                <div class="text-right">
+                    <div id="statusIndicator" class="flex items-center justify-end">
+                        <span id="statusDot" class="w-3 h-3 rounded-full bg-green-400 mr-2 pulse-dot"></span>
+                        <span id="statusText" class="font-semibold">Stopped</span>
+                    </div>
+                    <p class="text-sm text-blue-200 mt-1">Last Update: <span id="lastUpdate">-</span></p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-md p-6 card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Total Tweet</p>
+                        <h3 id="totalTweets" class="text-3xl font-bold text-gray-800 mt-1">0</h3>
+                    </div>
+                    <div class="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-comments text-blue-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md p-6 card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Tweet Hari Ini</p>
+                        <h3 id="todayTweets" class="text-3xl font-bold text-gray-800 mt-1">0</h3>
+                    </div>
+                    <div class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-calendar-day text-green-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md p-6 card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Tweet/Menit</p>
+                        <h3 id="tweetsPerMinute" class="text-3xl font-bold text-gray-800 mt-1">0</h3>
+                    </div>
+                    <div class="w-14 h-14 bg-purple-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-chart-line text-purple-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md p-6 card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Ukuran Database</p>
+                        <h3 id="dbSize" class="text-3xl font-bold text-gray-800 mt-1">0 MB</h3>
+                    </div>
+                    <div class="w-14 h-14 bg-orange-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-database text-orange-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Control Panel & Session -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Control Panel -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-tachometer-alt mr-2"></i>Control Panel</h2>
+                
+                <div class="flex flex-wrap gap-4 mb-6">
+                    <button onclick="startCrawler()" id="startBtn" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center">
+                        <i class="fas fa-play mr-2"></i>Start Crawler
+                    </button>
+                    <button onclick="stopCrawler()" id="stopBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center" disabled>
+                        <i class="fas fa-stop mr-2"></i>Stop Crawler
+                    </button>
+                </div>
+
+                <div class="border-t pt-4">
+                    <h3 class="font-semibold text-gray-700 mb-3">Export Data</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="exportData('csv')" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200">
+                            <i class="fas fa-file-csv mr-2"></i>CSV
+                        </button>
+                        <button onclick="exportData('excel')" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200">
+                            <i class="fas fa-file-excel mr-2"></i>Excel
+                        </button>
+                        <button onclick="exportData('json')" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200">
+                            <i class="fas fa-file-code mr-2"></i>JSON
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Session Management -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-key mr-2"></i>Session</h2>
+                
+                <div id="sessionStatus" class="mb-4">
+                    <p class="text-sm text-gray-600">Loading...</p>
+                </div>
+
+                <div class="border-t pt-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Upload Cookies</label>
+                    <input type="file" id="cookieFile" accept=".json" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 mb-3"/>
+                    <button onclick="uploadSession()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-upload mr-2"></i>Upload Session
+                    </button>
+                    <p class="text-xs text-gray-500 mt-2">Upload file cookies.json dari hasil login</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Queries Management -->
+        <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fas fa-search mr-2"></i>Query Management</h2>
+            
+            <div class="flex gap-3 mb-4">
+                <input type="text" id="newQuery" placeholder="Tambah query baru..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+                <button onclick="addQuery()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200">
+                    <i class="fas fa-plus mr-2"></i>Add
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50 border-b">
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">#</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">Query</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">Added</th>
+                            <th class="text-center py-3 px-4 font-semibold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="queriesTable">
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-gray-500">Loading queries...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Tweets -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-clock mr-2"></i>Recent Tweets</h2>
+                <button onclick="loadRecentTweets()" class="text-blue-600 hover:text-blue-800 text-sm font-semibold">
+                    <i class="fas fa-refresh mr-1"></i>Refresh
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50 border-b">
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">Username</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">Tweet</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">Time</th>
+                            <th class="text-center py-3 px-4 font-semibold text-gray-700">Likes</th>
+                            <th class="text-center py-3 px-4 font-semibold text-gray-700">Retweets</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentTweetsTable">
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-gray-500">Loading tweets...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-12 py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2024 X Crawler - Analisis Sentimen WFH ASN. Built with FastAPI & Playwright.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300">
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <script>
+        // Global state
+        let isRunning = false;
+        const is_running_from_server = {{ is_running|tojson }};
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            isRunning = is_running_from_server;
+            updateUI();
+            loadStatistics();
+            loadSessionStatus();
+            loadQueries();
+            loadRecentTweets();
+            
+            // Auto refresh setiap 10 detik
+            setInterval(() => {
+                loadStatistics();
+                loadRecentTweets();
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('id-ID');
+            }, 10000);
+        });
+
+        // Update UI berdasarkan status
+        function updateUI() {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            
+            if (isRunning) {
+                statusDot.className = 'w-3 h-3 rounded-full bg-green-400 mr-2 pulse-dot';
+                statusText.textContent = 'Running';
+                startBtn.disabled = true;
+                startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                stopBtn.disabled = false;
+                stopBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                statusDot.className = 'w-3 h-3 rounded-full bg-red-400 mr-2';
+                statusText.textContent = 'Stopped';
+                startBtn.disabled = false;
+                startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                stopBtn.disabled = true;
+                stopBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // Load statistics
+        async function loadStatistics() {
+            try {
+                const response = await fetch('/api/stats');
+                const stats = await response.json();
+                
+                document.getElementById('totalTweets').textContent = stats.total_tweets.toLocaleString();
+                document.getElementById('todayTweets').textContent = stats.today_tweets.toLocaleString();
+                document.getElementById('tweetsPerMinute').textContent = stats.tweets_per_minute.toFixed(2);
+                document.getElementById('dbSize').textContent = stats.database_size_mb.toFixed(2) + ' MB';
+                
+                if (stats.status === 'running' && !isRunning) {
+                    isRunning = true;
+                    updateUI();
+                } else if (stats.status === 'stopped' && isRunning) {
+                    isRunning = false;
+                    updateUI();
+                }
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
+
+        // Load session status
+        async function loadSessionStatus() {
+            try {
+                const response = await fetch('/api/session/status');
+                const status = await response.json();
+                
+                const statusDiv = document.getElementById('sessionStatus');
+                if (status.has_session) {
+                    statusDiv.innerHTML = `
+                        <div class="flex items-center text-green-600">
+                            <i class="fas fa-check-circle mr-2"></i>
+                            <span class="font-semibold">Session Active</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Last updated: ${new Date(status.last_modified).toLocaleString('id-ID')}</p>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `
+                        <div class="flex items-center text-red-600">
+                            <i class="fas fa-exclamation-circle mr-2"></i>
+                            <span class="font-semibold">No Session</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">${status.message || 'Please login or upload cookies'}</p>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading session status:', error);
+            }
+        }
+
+        // Upload session
+        async function uploadSession() {
+            const fileInput = document.getElementById('cookieFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showToast('Pilih file cookies.json terlebih dahulu', 'error');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/api/session/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Session berhasil diupload!', 'success');
+                    loadSessionStatus();
+                    fileInput.value = '';
+                } else {
+                    showToast(result.message || 'Upload gagal', 'error');
+                }
+            } catch (error) {
+                showToast('Terjadi kesalahan saat upload', 'error');
+            }
+        }
+
+        // Start crawler
+        async function startCrawler() {
+            if (isRunning) return;
+            
+            try {
+                const response = await fetch('/api/crawler/start', {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Crawler dimulai!', 'success');
+                    isRunning = true;
+                    updateUI();
+                } else {
+                    showToast(result.message || 'Gagal memulai crawler', 'error');
+                }
+            } catch (error) {
+                showToast('Terjadi kesalahan', 'error');
+            }
+        }
+
+        // Stop crawler
+        async function stopCrawler() {
+            if (!isRunning) return;
+            
+            try {
+                const response = await fetch('/api/crawler/stop', {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Crawler dihentikan', 'success');
+                    isRunning = false;
+                    updateUI();
+                } else {
+                    showToast(result.message || 'Gagal menghentikan crawler', 'error');
+                }
+            } catch (error) {
+                showToast('Terjadi kesalahan', 'error');
+            }
+        }
+
+        // Export data
+        async function exportData(format) {
+            try {
+                window.open(`/api/export/${format}`, '_blank');
+                showToast(`Export ${format.toUpperCase()} dimulai`, 'success');
+            } catch (error) {
+                showToast('Gagal export data', 'error');
+            }
+        }
+
+        // Load queries
+        async function loadQueries() {
+            try {
+                const response = await fetch('/api/queries');
+                const data = await response.json();
+                
+                const tbody = document.getElementById('queriesTable');
+                
+                if (data.queries.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">Belum ada query</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.queries.map((query, index) => `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="py-3 px-4 text-gray-700">${index + 1}</td>
+                        <td class="py-3 px-4 text-gray-800 font-mono text-sm">${query}</td>
+                        <td class="py-3 px-4"><span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Active</span></td>
+                        <td class="py-3 px-4 text-gray-500 text-sm">-</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteQuery(${index})" class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading queries:', error);
+            }
+        }
+
+        // Add query
+        async function addQuery() {
+            const input = document.getElementById('newQuery');
+            const query = input.value.trim();
+            
+            if (!query) {
+                showToast('Masukkan query terlebih dahulu', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/queries/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query, is_active: true })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Query berhasil ditambahkan', 'success');
+                    input.value = '';
+                    loadQueries();
+                } else {
+                    showToast(result.message || 'Gagal menambah query', 'error');
+                }
+            } catch (error) {
+                showToast('Terjadi kesalahan', 'error');
+            }
+        }
+
+        // Delete query
+        async function deleteQuery(index) {
+            if (!confirm('Yakin ingin menghapus query ini?')) return;
+            
+            try {
+                const response = await fetch(`/api/queries/${index}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Query berhasil dihapus', 'success');
+                    loadQueries();
+                } else {
+                    showToast(result.message || 'Gagal menghapus query', 'error');
+                }
+            } catch (error) {
+                showToast('Terjadi kesalahan', 'error');
+            }
+        }
+
+        // Load recent tweets
+        async function loadRecentTweets() {
+            try {
+                const response = await fetch('/api/tweets/recent?limit=20');
+                const data = await response.json();
+                
+                const tbody = document.getElementById('recentTweetsTable');
+                
+                if (data.tweets.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">Belum ada tweet</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.tweets.map(tweet => `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-gray-800">@${tweet.username || '-'}</div>
+                            ${tweet.verified ? '<i class="fas fa-check-circle text-blue-500 text-xs"></i>' : ''}
+                        </td>
+                        <td class="py-3 px-4 max-w-md">
+                            <div class="text-sm text-gray-700 truncate">${(tweet.full_text || '').substring(0, 100)}${(tweet.full_text || '').length > 100 ? '...' : ''}</div>
+                        </td>
+                        <td class="py-3 px-4 text-sm text-gray-500">${tweet.created_at ? new Date(tweet.created_at).toLocaleString('id-ID') : '-'}</td>
+                        <td class="py-3 px-4 text-center text-gray-700"><i class="fas fa-heart text-red-500 mr-1"></i>${tweet.like_count || 0}</td>
+                        <td class="py-3 px-4 text-center text-gray-700"><i class="fas fa-retweet text-green-500 mr-1"></i>${tweet.repost_count || 0}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading recent tweets:', error);
+            }
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            
+            // Set color based on type
+            if (type === 'success') {
+                toast.className = 'fixed bottom-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300';
+            } else if (type === 'error') {
+                toast.className = 'fixed bottom-4 right-4 bg-red-600 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300';
+            } else {
+                toast.className = 'fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300';
+            }
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

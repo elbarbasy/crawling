@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  xcrawler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: x-crawler
+    restart: unless-stopped
+    
+    # Environment variables
+    environment:
+      - BROWSER_HEADLESS=false
+      - CRAWLER_INTERVAL=15
+      - LOG_LEVEL=INFO
+      - MAX_TWEETS_PER_QUERY=1000
+    
+    # Volumes for persistent data
+    volumes:
+      - ./data:/app/data
+      - ./session:/app/session
+      - ./logs:/app/logs
+      - ./screenshots:/app/screenshots
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /etc/localtime:/etc/localtime:ro
+    
+    # Display for browser (required for non-headless mode)
+    # Uncomment below if running with display
+    # environment:
+    #   - DISPLAY=${DISPLAY}
+    
+    # Network mode
+    network_mode: host
+    
+    # Security options for Chromium
+    security_opt:
+      - seccomp=unconfined
+    
+    # Shared memory for Chromium
+    shm_size: '2gb'
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '1.0'
+          memory: 1G
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional: Run in headless mode without display
+  xcrawler-headless:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: x-crawler-headless
+    restart: unless-stopped
+    profiles:
+      - headless
+    
+    environment:
+      - BROWSER_HEADLESS=true
+      - CRAWLER_INTERVAL=15
+      - LOG_LEVEL=INFO
+      - MAX_TWEETS_PER_QUERY=1000
+    
+    volumes:
+      - ./data:/app/data
+      - ./session:/app/session
+      - ./logs:/app/logs
+      - ./screenshots:/app/screenshots
+    
+    network_mode: host
+    
+    security_opt:
+      - seccomp=unconfined
+    
+    shm_size: '2gb'

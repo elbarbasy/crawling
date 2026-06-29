@@ -31,12 +31,15 @@ x-crawler/
 │   ├── scheduler.py    # Scheduled crawling
 │   ├── logger.py       # Logging configuration
 │   ├── config.py       # Configuration settings
-│   └── utils.py        # Utility functions
+│   ├── utils.py        # Utility functions
+│   ├── web_api.py      # FastAPI Web UI backend
+│   └── templates/      # HTML templates for Web UI
 ├── data/               # Database and exports
 ├── session/            # Session cookies
 ├── logs/               # Log files
 ├── screenshots/        # Error screenshots
 ├── main.py             # Entry point
+├── run_web.sh          # Web UI starter script
 ├── requirements.txt    # Python dependencies
 ├── Dockerfile          # Docker configuration
 ├── docker-compose.yml  # Docker Compose
@@ -98,7 +101,35 @@ python main.py
 
 4. After successful login, session cookies are saved automatically to `session/cookies.json`.
 
-### Start Crawling
+### Web UI Dashboard (Recommended)
+
+For a modern web-based interface with real-time monitoring:
+
+1. Start the web server:
+```bash
+./run_web.sh
+```
+
+Or manually:
+```bash
+source venv/bin/activate
+python -m uvicorn app.web_api:app --host 0.0.0.0 --port 8000
+```
+
+2. Open your browser and visit:
+- **Dashboard**: http://localhost:8000
+- **API Documentation**: http://localhost:8000/docs
+
+3. Features available in Web UI:
+   - 📊 Real-time statistics dashboard
+   - ▶️ Start/Stop crawler with one click
+   - 📤 Upload session cookies via browser
+   - ➕ Add/remove search queries
+   - 📥 Export data (CSV, Excel, JSON)
+   - 📋 View recent tweets live
+   - 🔄 Auto-refresh every 10 seconds
+
+### Start Crawling (CLI)
 
 1. Select option `4` to start the crawler:
 ```
