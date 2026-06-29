@@ -1,0 +1,32 @@
+# X (Twitter) Real-Time Crawler - Requirements
+
+# Core dependencies
+playwright==1.40.0
+asyncio-compat==0.1.0
+
+# Data handling
+pandas==2.1.4
+openpyxl==3.1.2
+
+# Database
+aiosqlite==0.19.0
+
+# Environment management
+python-dotenv==1.0.0
+
+# Logging
+loguru==0.7.2
+
+# Scheduling
+apscheduler==3.10.4
+
+# CLI enhancement
+rich==13.7.0
+
+# Utilities
+aiofiles==23.2.1
+tenacity==8.2.3
+
+# Testing (optional)
+pytest==7.4.3
+pytest-asyncio==0.21.2
