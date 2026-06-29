@@ -1,0 +1,49 @@
+[Unit]
+Description=X (Twitter) Real-Time Crawler for WFH ASN Sentiment Analysis
+Documentation=https://github.com/your-repo/x-crawler
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=x crawler
+Group=x crawler
+WorkingDirectory=/opt/x-crawler
+Environment="PATH=/opt/x-crawler/venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONUNBUFFERED=1"
+Environment="BROWSER_HEADLESS=true"
+Environment="CRAWLER_INTERVAL=15"
+Environment="LOG_LEVEL=INFO"
+
+# Restart configuration
+Restart=on-failure
+RestartSec=30
+StartLimitInterval=200
+StartLimitBurst=5
+
+# Execute the crawler
+ExecStart=/opt/x-crawler/venv/bin/python /opt/x-crawler/main.py
+
+# Graceful shutdown
+TimeoutStopSec=60
+KillMode=mixed
+KillSignal=SIGINT
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/x-crawler/data /opt/x-crawler/session /opt/x-crawler/logs /opt/x-crawler/screenshots
+PrivateTmp=true
+
+# Resource limits
+MemoryMax=2G
+CPUQuota=200%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=xcrawler
+
+[Install]
+WantedBy=multi-user.target
